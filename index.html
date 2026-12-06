@@ -26,7 +26,9 @@
   .h-title{flex:1;font-size:20px;font-weight:700;padding-left:4px}
 
   /* ride screen */
-  .speed-box{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;height:240px}
+  .speed-box{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;height:222px}
+  .place{flex:none;height:28px;padding:0 22px;text-align:center;font-size:17px;font-weight:600;color:#d8d8d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .place small{font-size:11px;color:#555;font-weight:500;margin-left:6px}
   .speed{font-size:156px;line-height:1;font-weight:800;letter-spacing:-6px;font-variant-numeric:tabular-nums;color:#fff;transition:color .2s}
   .speed.dim{color:#5a5a5a}
   .speed.alert{color:#ff3b30;animation:pulse .6s ease-in-out infinite alternate}
@@ -89,6 +91,7 @@
       <div class="unit" id="unit">KM/H</div>
       <div class="gps" id="gps"><span class="bars" id="bars"><i></i><i></i><i></i></span><span id="gps-text">GPS off</span></div>
     </div>
+    <div class="place" id="place"></div>
     <div class="stats">
       <div class="stat"><div class="v" id="s-dist">0.00<small>km</small></div><div class="k">Distance</div></div>
       <div class="stat"><div class="v" id="s-time">0:00</div><div class="k">Ride time</div></div>
@@ -124,7 +127,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-06 first ride';
+  const APP_VERSION = '2026-12-06 gps fix';
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const store = {
@@ -182,8 +185,9 @@
     lastFixAt = Date.now();
     const fix = { lat: c.latitude, lon: c.longitude, t, acc: c.accuracy };
     let kmh = null;
-    if (typeof c.speed === 'number' && c.speed >= 0 && !isNaN(c.speed) && c.accuracy <= 30) kmh = c.speed * 3.6;
-    if (R.last && c.accuracy <= 30) {
+    if (typeof c.speed === 'number' && c.speed >= 0 && !isNaN(c.speed) && c.accuracy <= 50) kmh = c.speed * 3.6;
+    lookupPlace(fix);
+    if (R.last && c.accuracy <= 40) {
       const dt = (t - R.last.t) / 1000;
       if (dt > 0.4) {
         const d = haversine(R.last, fix);
@@ -194,7 +198,7 @@
         if (R.state === 'riding' && d > noise && segKmh < 90 && (kmh === null || kmh > 1.5)) R.dist += d;
         if (d > noise || dt > 10) R.last = fix;
       }
-    } else if (c.accuracy <= 30) R.last = fix;
+    } else if (c.accuracy <= 40) R.last = fix;
     if (kmh !== null) {
       if (kmh < 1.5) kmh = 0; // standing still
       // follow speed-ups smoothly, but drop quickly when you stop (red lights)
@@ -204,18 +208,42 @@
     }
     render();
   }
+  // The glasses get location from the iPhone through the Meta AI app. Errors are shown, and the app keeps
+  // trying: first precise GPS, then the phone's normal location, plus a one-off request every few seconds.
+  let gpsErr = '', pollTimer = null, gpsStartedAt = 0, lowAcc = false;
   function onGpsError(err) {
-    accNow = null;
-    if (err && err.code === 1) { setHint('Location is blocked. Allow location for this app, then press Start again.'); stopGps(); if (R.state === 'riding') pauseRide(true); }
+    const code = err && err.code;
+    if (code === 1) {
+      gpsErr = 'Location blocked: allow location for RideLens, and set the Meta AI app to “Always” + “Precise” in iPhone settings.';
+      stopGps(); if (R.state === 'riding') pauseRide(true);
+    } else if (code === 2) gpsErr = 'No location from your phone (Meta AI app needs location “Always” + “Precise”, phone online).';
+    else if (code === 3) gpsErr = 'Your phone is slow to give a location, still trying…';
+    else gpsErr = 'Location error, still trying…';
+    setHint(gpsErr);
     render();
   }
+  function gpsFix(pos) { gpsErr = ''; if ($('hint').textContent.indexOf('location') >= 0 || $('hint').textContent.indexOf('trying') >= 0) setHint(''); onFix(pos); }
   function startGps() {
     if (watchId !== null) return;
     if (DEMO) { startDemo(); return; }
     if (!('geolocation' in navigator)) { setHint('This device can’t give a location.'); return; }
-    watchId = navigator.geolocation.watchPosition(onFix, onGpsError, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    gpsStartedAt = Date.now(); lowAcc = false;
+    watchId = navigator.geolocation.watchPosition(gpsFix, onGpsError, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => {
+      if (watchId === null) return;
+      if (Date.now() - lastFixAt < 4000) return; // the watch is delivering, nothing to do
+      // no recent fix: ask once directly, and after 12 s switch the watch to the phone's normal location
+      navigator.geolocation.getCurrentPosition(gpsFix, onGpsError, { enableHighAccuracy: !lowAcc, maximumAge: 5000, timeout: 10000 });
+      if (!lowAcc && Date.now() - gpsStartedAt > 12000 && !lastFixAt) {
+        lowAcc = true;
+        navigator.geolocation.clearWatch(watchId);
+        watchId = navigator.geolocation.watchPosition(gpsFix, onGpsError, { enableHighAccuracy: false, maximumAge: 5000, timeout: 15000 });
+      }
+    }, 3000);
   }
   function stopGps() {
+    clearInterval(pollTimer); pollTimer = null;
     if (watchId !== null) { if (DEMO) clearInterval(watchId); else navigator.geolocation.clearWatch(watchId); }
     watchId = null; accNow = null; smooth = 0;
   }
@@ -227,6 +255,30 @@
       const step = (v / 3.6) / 111320; lat += step;
       onFix({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon, accuracy: 5, speed: v / 3.6 } });
     }, 1000);
+  }
+
+  // ---------- street and town (OpenStreetMap)
+  let placeAt = null, placeTime = 0, placeBusy = false;
+  async function lookupPlace(fix) {
+    if (placeBusy || !fix || fix.acc > 60) return;
+    if (placeAt && (haversine(placeAt, fix) < 80 || Date.now() - placeTime < 20000)) return;
+    placeBusy = true; placeAt = fix; placeTime = Date.now();
+    try {
+      const lang = (navigator.language || 'fr').slice(0, 2);
+      const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&accept-language=' + lang +
+                            '&lat=' + fix.lat.toFixed(5) + '&lon=' + fix.lon.toFixed(5), { headers: { Accept: 'application/json' } });
+      if (r.ok) {
+        const a = (await r.json()).address || {};
+        const street = a.road || a.pedestrian || a.cycleway || a.footway || a.path || a.square || a.neighbourhood || '';
+        const town = a.city || a.town || a.village || a.municipality || a.suburb || a.county || '';
+        setPlace([street, town].filter(Boolean).join(' · '));
+      }
+    } catch (e) { /* no connection: keep the last place */ }
+    placeBusy = false;
+  }
+  function setPlace(t) {
+    const p = $('place'); p.textContent = t || '';
+    if (t) { const s = el('small', null, '© OpenStreetMap'); p.appendChild(s); }
   }
 
   // ---------- keep the display awake while riding (if the glasses allow it)
@@ -242,7 +294,7 @@
   let audio = null;
   function beep() {
     try {
-      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (!audio) return; // no sound prepared: the red number is the alert
       const o = audio.createOscillator(), g = audio.createGain();
       o.frequency.value = 880; g.gain.value = 0.12; o.connect(g); g.connect(audio.destination);
       o.start(); o.stop(audio.currentTime + 0.15);
@@ -251,7 +303,8 @@
   function startRide() {
     if (R.state === 'idle') { R = freshRide(); R.start = Date.now(); $('summary').hidden = true; }
     R.state = 'riding'; R.lastTick = Date.now(); R.last = null;
-    try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { /* ignore */ }
+    // sound is only prepared when a speed alert is on (it only plays a beep, it never listens)
+    if (SET.alert > 0) { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { /* ignore */ } }
     saveRide(); startGps(); keepAwake(true);
     setHint(''); buildControls(); render(); armMinimal();
   }
@@ -311,8 +364,8 @@
     const bars = $('bars'); bars.className = 'bars';
     let txt;
     if (watchId === null) txt = R.state === 'paused' ? 'Paused · GPS off' : 'GPS off';
-    else if (accNow === null || Date.now() - lastFixAt > 8000) txt = 'Searching for GPS…';
-    else { const q = accNow <= 10 ? 3 : accNow <= 25 ? 2 : 1; bars.classList.add('q' + q); txt = (q === 1 ? 'Weak GPS' : 'GPS') + ' ±' + Math.round(accNow) + ' m'; }
+    else if (accNow === null || Date.now() - lastFixAt > 8000) txt = gpsErr ? 'No location yet' : 'Searching for GPS…';
+    else { const q = accNow <= 12 ? 3 : accNow <= 30 ? 2 : 1; bars.classList.add('q' + q); txt = (q === 1 ? 'Weak GPS' : 'GPS') + ' ±' + Math.round(accNow) + ' m'; }
     $('gps-text').innerHTML = '';
     if (DEMO) $('gps-text').appendChild(el('span', 'demo', 'DEMO · '));
     $('gps-text').appendChild(document.createTextNode(txt));
