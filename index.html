@@ -127,7 +127,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-06 ride time';
+  const APP_VERSION = '2026-12-06 keeps counting';
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const store = {
@@ -184,6 +184,11 @@
     accNow = c.accuracy;
     lastFixAt = Date.now();
     const fix = { lat: c.latitude, lon: c.longitude, t, acc: c.accuracy };
+    if (R.gapFrom && c.accuracy <= 40 && R.state === 'riding') {
+      const gd = haversine(R.gapFrom, fix), gt = Math.max(1, (t - R.gapFrom.t) / 1000);
+      if (gd > 20 && (gd / gt) * 3.6 < 80) R.dist += gd; // straight line: a little short if the road curved
+      R.gapFrom = null; R.last = fix; saveRide();
+    }
     let kmh = null;
     if (typeof c.speed === 'number' && c.speed >= 0 && !isNaN(c.speed) && c.accuracy <= 50) kmh = c.speed * 3.6;
     lookupPlace(fix);
@@ -309,7 +314,7 @@
     setHint(''); buildControls(); render(); armMinimal();
   }
   function pauseRide(silent) {
-    tick(); R.state = 'paused'; saveRide(); stopGps(); keepAwake(false);
+    tick(); R.state = 'paused'; R.gapFrom = null; saveRide(); stopGps(); keepAwake(false);
     buildControls(); render(); wake(); if (!silent) toast('Paused', 1200);
   }
   let stopArmed = 0;
@@ -327,9 +332,9 @@
   }
   function tick() {
     if (R.state !== 'riding') return;
-    const now = Date.now(), dt = Math.min(now - (R.lastTick || now), 5000); // a long gap (frozen display) doesn't count as riding
-    R.elapsedMs += dt;                       // ride time: runs from Start, keeps going at red lights
-    if (smooth >= 2 && Date.now() - lastFixAt < 6000) R.movingMs += dt; // kept for the average in history
+    const now = Date.now(), gap = Math.max(0, Math.min(now - (R.lastTick || now), 12 * 3600000));
+    R.elapsedMs += gap;                      // ride time: runs from Start, also while the screen is off or the app is closed
+    if (smooth >= 2 && Date.now() - lastFixAt < 6000) R.movingMs += Math.min(gap, 5000); // kept for the average in history
     R.lastTick = now;
   }
   // average over moving time; never shown above the top speed (the first seconds of a ride can skew it)
@@ -358,7 +363,7 @@
     sEl.classList.toggle('alert', over);
     $('unit').textContent = uSpeed().toUpperCase();
     $('s-dist').innerHTML = distOut(R.dist).toFixed(2) + '<small>' + uDist() + '</small>';
-    $('s-time').textContent = fmtDur(R.elapsedMs + (R.state === 'riding' && R.lastTick ? Math.min(Date.now() - R.lastTick, 5000) : 0));
+    $('s-time').textContent = fmtDur(R.elapsedMs + (R.state === 'riding' && R.lastTick ? Math.max(0, Date.now() - R.lastTick) : 0));
     $('s-clock').textContent = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     $('s-max').innerHTML = speedOut(R.max).toFixed(1) + '<small>' + uSpeed() + '</small>';
     // GPS status
@@ -456,8 +461,8 @@
 
   // ---------- display off / app hidden: stop the GPS (Meta's guidance), keep the ride; resume on return
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { tick(); saveRide(); if (watchId !== null) { stopGps(); hiddenWhileRiding = true; } }
-    else if (hiddenWhileRiding && R.state === 'riding') { hiddenWhileRiding = false; R.lastTick = Date.now(); R.last = null; startGps(); keepAwake(true); render(); }
+    if (document.visibilityState === 'hidden') { tick(); if (R.state === 'riding' && R.last) R.gapFrom = R.last; saveRide(); if (watchId !== null) { stopGps(); hiddenWhileRiding = true; } }
+    else if (hiddenWhileRiding && R.state === 'riding') { hiddenWhileRiding = false; tick(); R.last = null; startGps(); keepAwake(true); render(); }
   });
   let hiddenWhileRiding = false;
 
@@ -474,7 +479,7 @@
   })();
 
   // ---------- start
-  if (R.state === 'riding') { R.lastTick = Date.now(); R.last = null; startGps(); keepAwake(true); setHint('Ride resumed'); armMinimal(); }
+  if (R.state === 'riding') { if (R.last && !R.gapFrom) R.gapFrom = R.last; tick(); R.last = null; startGps(); keepAwake(true); setHint('Ride resumed'); armMinimal(); }
   buildControls();
   render();
   defaultFocus();
