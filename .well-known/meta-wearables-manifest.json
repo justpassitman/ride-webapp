@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "name": "RideLens",
+  "description": "Bike speedometer for Meta Ray-Ban Display",
+  "appearance": {
+    "theme_color": "#FF8A1C",
+    "icon_background": {
+      "colors": [
+        "#2A0F04",
+        "#060201"
+      ],
+      "stops": [
+        0.0,
+        1.0
+      ]
+    },
+    "inner_glow_color": "#FF4A1C",
+    "icon": {
+      "src": "../icon.svg",
+      "type": "monochrome"
+    }
+  }
+}

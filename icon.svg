@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <!-- flames streaming behind the wheel -->
+      <path d="M36 12 C27 8 16 15 3 10 C11 17 7 21 1 23 C10 25 8 30 2 34 C11 35 9 41 3 47 C14 47 20 53 36 54 Z" fill="#fff"/>
+      <path d="M33 20 C26 19 20 21 12 18 C17 24 13 27 9 29 C15 31 14 35 10 39 C17 39 22 45 33 46 Z" fill="#000"/>
+      <path d="M31 26 C26 25 22 27 17 25 C20 29 18 31 16 33 C20 34 19 37 17 39 C21 39 25 42 31 42 Z" fill="#fff"/>
+      <!-- wheel: tire, rim, spokes, hub -->
+      <circle cx="39" cy="33" r="21" fill="#000"/>
+      <circle cx="39" cy="33" r="20" fill="none" stroke="#fff" stroke-width="5.5"/>
+      <circle cx="39" cy="33" r="14.5" fill="none" stroke="#fff" stroke-width="1.6"/>
+      <g stroke="#fff" stroke-width="1.5" stroke-linecap="round">
+        <path d="M39 18.5 V47.5 M24.5 33 H53.5 M28.7 22.7 L49.3 43.3 M49.3 22.7 L28.7 43.3"/>
+      </g>
+      <circle cx="39" cy="33" r="4" fill="#fff"/>
+      <circle cx="39" cy="33" r="1.5" fill="#000"/>
+      <!-- motion ticks -->
+      <path d="M58 20 L62 19 M59 33 L63 33 M58 46 L62 47" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" fill="#fff" mask="url(#m)"/>
+</svg>

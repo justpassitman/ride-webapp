@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>RideLens</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html,body{height:100%;background:#000;color:#f2f2f2;overflow:hidden;
+    font-family:Inter,Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  #app{position:relative;width:100%;height:100%;max-width:600px;max-height:600px;margin:0 auto;overflow:hidden;background:#000}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column}
+  svg{display:block;width:24px;height:24px;flex:none}
+  button{font:inherit;color:inherit;background:none;border:0;border-radius:14px;cursor:pointer;outline:none}
+  button:focus{outline:3px solid #fff;outline-offset:2px}
+
+  .header{flex:none;display:flex;align-items:center;gap:6px;height:58px;padding:0 10px 0 16px;transition:opacity .4s}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;margin-right:auto}
+  .logo img{width:34px;height:34px}
+  .icon-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+  .icon-btn:focus{background:#f2f2f2;color:#000;outline:none}
+  .h-title{flex:1;font-size:20px;font-weight:700;padding-left:4px}
+
+  /* ride screen */
+  .speed-box{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;height:240px}
+  .speed{font-size:156px;line-height:1;font-weight:800;letter-spacing:-6px;font-variant-numeric:tabular-nums;color:#fff;transition:color .2s}
+  .speed.dim{color:#5a5a5a}
+  .speed.alert{color:#ff3b30;animation:pulse .6s ease-in-out infinite alternate}
+  @keyframes pulse{to{opacity:.55}}
+  .unit{margin-top:2px;font-size:22px;font-weight:700;color:#38e8a0;letter-spacing:1px}
+  .gps{margin-top:8px;display:flex;align-items:center;gap:8px;font-size:15px;color:#9a9a9a}
+  .bars{display:flex;gap:3px;align-items:flex-end;height:14px}
+  .bars i{width:4px;border-radius:1px;background:#3a3a3a}
+  .bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:9px}.bars i:nth-child(3){height:14px}
+  .bars.q1 i:nth-child(-n+1),.bars.q2 i:nth-child(-n+2),.bars.q3 i{background:#38e8a0}
+  .bars.q1 i:nth-child(-n+1){background:#ffb340}
+  .demo{color:#ffb340;font-weight:800}
+  .stats{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 22px 0}
+  .stat{padding:10px 14px;border-radius:14px;background:#0f1412}
+  .stat .v{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:15px;font-weight:700;color:#38e8a0;margin-left:4px}
+  .stat .k{font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#8a8a8a;margin-top:1px}
+  .controls{flex:none;display:flex;gap:12px;padding:14px 22px 0;transition:opacity .4s}
+  .btn{flex:1;height:62px;border-radius:16px;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+  .btn.go{background:#38e8a0;color:#00140b}
+  .btn.grey{background:#1f2321}
+  .btn.stop{background:#3a1312;color:#ff6b62}
+  .btn.stop.armed{background:#ff3b30;color:#fff}
+  .btn:focus{outline:3px solid #fff;outline-offset:3px}
+  .hint{flex:none;text-align:center;font-size:13px;color:#666;padding-top:10px;min-height:24px}
+  #app.minimal .header,#app.minimal .controls,#app.minimal .hint{opacity:0}
+  #app.minimal .stat{background:transparent}
+
+  /* lists */
+  .feed{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+  .feed::-webkit-scrollbar{display:none}
+  .ride{flex:none;text-align:left;padding:12px 14px;border-radius:14px;background:#0f1412}
+  .ride:focus{outline:3px solid #fff;outline-offset:2px}
+  .ride .d{font-size:15px;color:#9a9a9a}
+  .ride .m{margin-top:4px;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ride .m span{color:#38e8a0}
+  .notice{padding:26px 18px;text-align:center;font-size:17px;line-height:1.45;color:#c8c8c8;background:#0f1412;border-radius:14px}
+  .notice b{display:block;font-size:20px;color:#fff;margin-bottom:6px}
+  .opt{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 16px;border-radius:14px;background:#0f1412;font-size:18px;text-align:left}
+  .opt b{color:#38e8a0;font-weight:800}
+  .opt:focus{outline:3px solid #fff;outline-offset:2px}
+  .note{font-size:13px;color:#777;padding:2px 6px;line-height:1.4}
+  .summary{flex:none;margin:6px 22px 0;padding:12px 16px;border-radius:14px;background:#0d221a;font-size:16px;line-height:1.4;text-align:center}
+  #toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);max-width:90%;padding:11px 18px;font-size:16px;color:#000;
+    background:#f2f2f2;border-radius:10px;pointer-events:none;z-index:9;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- RIDE -->
+  <section id="screen-ride" class="screen" aria-label="Ride">
+    <div class="header">
+      <div class="logo"><img src="logo.svg" alt="" width="34" height="34"><span>RideLens</span></div>
+      <button class="icon-btn" id="to-history" type="button" aria-label="Ride history"></button>
+      <button class="icon-btn" id="to-settings" type="button" aria-label="Settings"></button>
+    </div>
+    <div class="speed-box">
+      <div class="speed dim" id="speed">0</div>
+      <div class="unit" id="unit">KM/H</div>
+      <div class="gps" id="gps"><span class="bars" id="bars"><i></i><i></i><i></i></span><span id="gps-text">GPS off</span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="s-dist">0.00<small>km</small></div><div class="k">Distance</div></div>
+      <div class="stat"><div class="v" id="s-time">0:00</div><div class="k">Ride time</div></div>
+      <div class="stat"><div class="v" id="s-avg">0.0<small>km/h</small></div><div class="k">Average</div></div>
+      <div class="stat"><div class="v" id="s-max">0.0<small>km/h</small></div><div class="k">Top speed</div></div>
+    </div>
+    <div class="summary" id="summary" hidden></div>
+    <div class="controls" id="controls"></div>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="screen-history" class="screen" aria-label="Ride history" hidden>
+    <div class="header">
+      <button class="icon-btn" id="history-back" type="button" aria-label="Back"></button>
+      <div class="h-title">Your rides</div>
+    </div>
+    <div class="feed" id="history-feed"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screen-settings" class="screen" aria-label="Settings" hidden>
+    <div class="header">
+      <button class="icon-btn" id="settings-back" type="button" aria-label="Back"></button>
+      <div class="h-title">Settings</div>
+    </div>
+    <div class="feed" id="settings-feed"></div>
+  </section>
+
+  <div id="toast" role="status" hidden></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const APP_VERSION = '2026-12-06 first ride';
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('ridelens.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('ridelens.' + k, JSON.stringify(v)); } catch (e) { /* storage off */ } },
+    del(k) { try { localStorage.removeItem('ridelens.' + k); } catch (e) { /* ignore */ } }
+  };
+  let toastTimer = null;
+  function toast(t, ms) { const x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { x.hidden = true; }, ms || 2000); }
+  function focusEl(e) { if (e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } }
+
+  // ---------- icons
+  const st = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+  const S = (inner) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
+  const ICON = {
+    back: S('<path d="M15 5l-7 7 7 7" ' + st + '/>'),
+    history: S('<path d="M4 6h16M4 12h16M4 18h10" ' + st + '/>'),
+    settings: S('<circle cx="12" cy="12" r="3" ' + st + '/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" ' + st + '/>'),
+    play: S('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
+    pause: S('<path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/>'),
+    stop: S('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>')
+  };
+  $('to-history').innerHTML = ICON.history; $('to-settings').innerHTML = ICON.settings;
+  $('history-back').innerHTML = ICON.back; $('settings-back').innerHTML = ICON.back;
+
+  // ---------- settings
+  const SET = Object.assign({ units: 'kmh', alert: 0, minimal: true }, store.get('settings', {}));
+  const saveSet = () => store.set('settings', SET);
+  const KMH = () => SET.units === 'kmh';
+  const speedOut = (kmh) => (KMH() ? kmh : kmh / 1.609344);
+  const distOut = (m) => (KMH() ? m / 1000 : m / 1609.344);
+  const uSpeed = () => (KMH() ? 'km/h' : 'mph');
+  const uDist = () => (KMH() ? 'km' : 'mi');
+
+  // ---------- ride state (survives a reload or a frozen display)
+  // state: idle | riding | paused
+  let R = store.get('ride', null) || freshRide();
+  function freshRide() { return { state: 'idle', start: 0, elapsedMs: 0, movingMs: 0, dist: 0, max: 0, lastTick: 0, last: null }; }
+  const saveRide = () => store.set('ride', R);
+
+  // ---------- GPS
+  // Speed from the GPS when it gives one; otherwise from the distance between two good fixes.
+  // Fixes with poor accuracy are ignored for distance, and tiny drifts while standing still don't count.
+  let watchId = null, smooth = 0, lastFixAt = 0, accNow = null;
+  const DEMO = /[?&]demo=1/.test(location.search); // desktop testing only, clearly labelled on screen
+  function haversine(a, b) {
+    const R0 = 6371000, toR = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLon / 2) ** 2;
+    return 2 * R0 * Math.asin(Math.sqrt(x));
+  }
+  function onFix(pos) {
+    const c = pos.coords, t = pos.timestamp || Date.now();
+    accNow = c.accuracy;
+    lastFixAt = Date.now();
+    const fix = { lat: c.latitude, lon: c.longitude, t, acc: c.accuracy };
+    let kmh = null;
+    if (typeof c.speed === 'number' && c.speed >= 0 && !isNaN(c.speed) && c.accuracy <= 30) kmh = c.speed * 3.6;
+    if (R.last && c.accuracy <= 30) {
+      const dt = (t - R.last.t) / 1000;
+      if (dt > 0.4) {
+        const d = haversine(R.last, fix);
+        const segKmh = (d / dt) * 3.6;
+        // count distance only for real movement: beyond GPS noise and below an impossible bike speed
+        const noise = Math.max(2, Math.min(c.accuracy, R.last.acc || c.accuracy) / 3);
+        if (kmh === null && dt >= 1) kmh = d > noise ? segKmh : 0; // GPS wobble while standing still = 0
+        if (R.state === 'riding' && d > noise && segKmh < 90 && (kmh === null || kmh > 1.5)) R.dist += d;
+        if (d > noise || dt > 10) R.last = fix;
+      }
+    } else if (c.accuracy <= 30) R.last = fix;
+    if (kmh !== null) {
+      if (kmh < 1.5) kmh = 0; // standing still
+      // follow speed-ups smoothly, but drop quickly when you stop (red lights)
+      smooth = kmh === 0 ? smooth * 0.35 : (smooth === 0 ? kmh : smooth * 0.55 + kmh * 0.45);
+      if (smooth < 1) smooth = 0;
+      if (R.state === 'riding' && c.accuracy <= 20 && smooth > R.max && smooth < 90) R.max = smooth;
+    }
+    render();
+  }
+  function onGpsError(err) {
+    accNow = null;
+    if (err && err.code === 1) { setHint('Location is blocked. Allow location for this app, then press Start again.'); stopGps(); if (R.state === 'riding') pauseRide(true); }
+    render();
+  }
+  function startGps() {
+    if (watchId !== null) return;
+    if (DEMO) { startDemo(); return; }
+    if (!('geolocation' in navigator)) { setHint('This device can’t give a location.'); return; }
+    watchId = navigator.geolocation.watchPosition(onFix, onGpsError, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  }
+  function stopGps() {
+    if (watchId !== null) { if (DEMO) clearInterval(watchId); else navigator.geolocation.clearWatch(watchId); }
+    watchId = null; accNow = null; smooth = 0;
+  }
+  // demo: a ride around a park, only with ?demo=1, and the screen says DEMO
+  function startDemo() {
+    let lat = 48.8566, lon = 2.3522, i = 0;
+    watchId = setInterval(() => {
+      const v = 18 + 8 * Math.sin(i / 6) + (i % 20 > 16 ? 14 : 0); i++;
+      const step = (v / 3.6) / 111320; lat += step;
+      onFix({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon, accuracy: 5, speed: v / 3.6 } });
+    }, 1000);
+  }
+
+  // ---------- keep the display awake while riding (if the glasses allow it)
+  let wakeLock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+      if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { wakeLock = null; }
+  }
+
+  // ---------- ride controls
+  let audio = null;
+  function beep() {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 880; g.gain.value = 0.12; o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + 0.15);
+    } catch (e) { /* no sound */ }
+  }
+  function startRide() {
+    if (R.state === 'idle') { R = freshRide(); R.start = Date.now(); $('summary').hidden = true; }
+    R.state = 'riding'; R.lastTick = Date.now(); R.last = null;
+    try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { /* ignore */ }
+    saveRide(); startGps(); keepAwake(true);
+    setHint(''); buildControls(); render(); armMinimal();
+  }
+  function pauseRide(silent) {
+    tick(); R.state = 'paused'; saveRide(); stopGps(); keepAwake(false);
+    buildControls(); render(); wake(); if (!silent) toast('Paused', 1200);
+  }
+  let stopArmed = 0;
+  function stopRide() {
+    if (Date.now() - stopArmed > 3000) { stopArmed = Date.now(); const b = $('btn-stop'); if (b) { b.classList.add('armed'); b.querySelector('span').textContent = 'Press again'; } setTimeout(() => { const b2 = $('btn-stop'); if (b2 && Date.now() - stopArmed >= 3000) { b2.classList.remove('armed'); b2.querySelector('span').textContent = 'Stop'; } }, 3100); return; }
+    stopArmed = 0;
+    tick(); stopGps(); keepAwake(false);
+    const ride = { start: R.start, end: Date.now(), dist: R.dist, movingMs: R.movingMs, elapsedMs: R.elapsedMs, max: R.max };
+    if (ride.dist > 30 || ride.movingMs > 30000) { const h = store.get('history', []); h.unshift(ride); store.set('history', h.slice(0, 100)); }
+    const sum = $('summary');
+    sum.hidden = false;
+    sum.textContent = 'Ride saved: ' + distOut(ride.dist).toFixed(2) + ' ' + uDist() + ' in ' + fmtDur(ride.movingMs) + ' · avg ' + avgOf(ride).toFixed(1) + ' · top ' + speedOut(ride.max).toFixed(1) + ' ' + uSpeed();
+    R = freshRide(); store.del('ride');
+    buildControls(); render(); wake();
+  }
+  function tick() {
+    if (R.state !== 'riding') return;
+    const now = Date.now(), dt = Math.min(now - (R.lastTick || now), 5000); // a long gap (frozen display) doesn't count as riding
+    R.elapsedMs += dt;
+    if (smooth >= 2 && Date.now() - lastFixAt < 6000) R.movingMs += dt;
+    R.lastTick = now;
+  }
+  const avgOf = (r) => (r.movingMs > 5000 ? speedOut((r.dist / 1000) / (r.movingMs / 3600000)) : 0);
+
+  function buildControls() {
+    const box = $('controls'); box.textContent = '';
+    const mk = (id, cls, icon, label, fn) => { const b = el('button', 'btn ' + cls); b.type = 'button'; b.id = id; b.innerHTML = ICON[icon]; b.appendChild(el('span', null, label)); b.addEventListener('click', fn); box.appendChild(b); return b; };
+    if (R.state === 'idle') mk('btn-start', 'go', 'play', 'Start ride', startRide);
+    else if (R.state === 'riding') { mk('btn-pause', 'grey', 'pause', 'Pause', () => pauseRide()); mk('btn-stop', 'stop', 'stop', 'Stop', stopRide); }
+    else { mk('btn-start', 'go', 'play', 'Resume', startRide); mk('btn-stop', 'stop', 'stop', 'Stop', stopRide); }
+    if (view === 'ride') focusEl(box.querySelector('button'));
+  }
+
+  // ---------- display
+  const fmtDur = (ms) => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  function setHint(t) { $('hint').textContent = t || ''; }
+  function render() {
+    const live = R.state === 'riding' && watchId !== null;
+    const sp = live ? speedOut(smooth) : 0;
+    const sEl = $('speed');
+    sEl.textContent = String(Math.round(sp));
+    sEl.classList.toggle('dim', !live || sp < 1);
+    const over = live && SET.alert > 0 && sp >= SET.alert;
+    if (over && !sEl.classList.contains('alert')) beep();
+    sEl.classList.toggle('alert', over);
+    $('unit').textContent = uSpeed().toUpperCase();
+    $('s-dist').innerHTML = distOut(R.dist).toFixed(2) + '<small>' + uDist() + '</small>';
+    $('s-time').textContent = fmtDur(R.movingMs);
+    $('s-avg').innerHTML = avgOf(R).toFixed(1) + '<small>' + uSpeed() + '</small>';
+    $('s-max').innerHTML = speedOut(R.max).toFixed(1) + '<small>' + uSpeed() + '</small>';
+    // GPS status
+    const bars = $('bars'); bars.className = 'bars';
+    let txt;
+    if (watchId === null) txt = R.state === 'paused' ? 'Paused · GPS off' : 'GPS off';
+    else if (accNow === null || Date.now() - lastFixAt > 8000) txt = 'Searching for GPS…';
+    else { const q = accNow <= 10 ? 3 : accNow <= 25 ? 2 : 1; bars.classList.add('q' + q); txt = (q === 1 ? 'Weak GPS' : 'GPS') + ' ±' + Math.round(accNow) + ' m'; }
+    $('gps-text').innerHTML = '';
+    if (DEMO) $('gps-text').appendChild(el('span', 'demo', 'DEMO · '));
+    $('gps-text').appendChild(document.createTextNode(txt));
+  }
+  setInterval(() => { tick(); if (R.state === 'riding') { if (Date.now() - lastFixAt > 8000) smooth = 0; render(); if (Date.now() % 5000 < 1000) saveRide(); } }, 1000);
+
+  // Minimal view while riding: header and buttons fade after 6 s, speed and stats stay. Any swipe or pinch brings them back.
+  let minTimer = null, minimal = false;
+  function armMinimal() { clearTimeout(minTimer); if (SET.minimal && R.state === 'riding' && view === 'ride') minTimer = setTimeout(() => { minimal = true; $('app').classList.add('minimal'); }, 6000); }
+  function wake() { const was = minimal; minimal = false; $('app').classList.remove('minimal'); armMinimal(); return was; }
+
+  // ---------- screens + Back
+  let view = 'ride';
+  const stack = ['ride'];
+  history.replaceState({ d: 0, v: 'ride' }, '');
+  function show(v) { ['ride', 'history', 'settings'].forEach((n) => { $('screen-' + n).hidden = n !== v; }); view = v; }
+  function go(v) { if (v === view) return; stack.push(v); history.pushState({ d: stack.length - 1, v }, ''); show(v); defaultFocus(); }
+  window.addEventListener('popstate', (e) => {
+    const s = e.state || { d: 0, v: 'ride' }; stack.length = s.d + 1; stack[s.d] = s.v;
+    show(s.v); if (s.v === 'ride') { buildControls(); wake(); } defaultFocus();
+  });
+  function defaultFocus() {
+    const f = (id) => $(id).querySelector('button');
+    if (view === 'ride') focusEl(f('controls')); else if (view === 'history') focusEl(f('history-feed') || $('history-back')); else focusEl(f('settings-feed') || $('settings-back'));
+  }
+
+  // ---------- D-pad
+  function moveFocus(key) {
+    const list = Array.from($('screen-' + view).querySelectorAll('button')).filter((b) => b.getClientRects().length);
+    const cur = document.activeElement;
+    if (!list.includes(cur)) { defaultFocus(); return; }
+    const r = cur.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const horiz = key === 'ArrowLeft' || key === 'ArrowRight', sign = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
+    let best = null, score = Infinity;
+    for (const b of list) {
+      if (b === cur) continue;
+      const q = b.getBoundingClientRect(), bx = (q.left + q.right) / 2, by = (q.top + q.bottom) / 2;
+      let sc;
+      if (horiz) { if (sign * (bx - cx) <= 2) continue; const ov = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top); if (ov < Math.min(r.height, q.height) * 0.5) continue; sc = Math.abs(bx - cx); }
+      else { if (sign * (by - cy) <= 2) continue; const d = sign > 0 ? q.top - r.bottom : r.top - q.bottom; if (d < -6) continue; const gap = Math.max(0, q.left - r.right, r.left - q.right); sc = d + gap * 2 + Math.abs(bx - cx) * 0.05; }
+      if (sc < score) { score = sc; best = b; }
+    }
+    if (best) focusEl(best);
+  }
+  document.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (view === 'ride' && minimal && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(k)) { e.preventDefault(); wake(); return; } // first press only wakes
+    if (view === 'ride') wake();
+    if (k.startsWith('Arrow')) { e.preventDefault(); moveFocus(k); return; }
+    if ((k === 'Escape' || k === 'Backspace') && stack.length > 1) { e.preventDefault(); history.back(); }
+  }, true);
+
+  // ---------- history
+  function renderHistory() {
+    const box = $('history-feed'); box.textContent = '';
+    const h = store.get('history', []);
+    if (!h.length) { const n = el('div', 'notice'); n.appendChild(el('b', null, 'No rides yet')); n.appendChild(document.createTextNode('Press Start ride on the main screen, then Stop when you’re done.')); box.appendChild(n); return; }
+    const tot = h.reduce((a, r) => a + r.dist, 0);
+    box.appendChild(el('div', 'note', h.length + (h.length === 1 ? ' ride · ' : ' rides · ') + distOut(tot).toFixed(1) + ' ' + uDist() + ' in total'));
+    h.forEach((r) => {
+      const b = el('button', 'ride'); b.type = 'button';
+      const d = new Date(r.start);
+      b.appendChild(el('div', 'd', d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })));
+      const m = el('div', 'm');
+      m.innerHTML = '<span>' + distOut(r.dist).toFixed(2) + ' ' + uDist() + '</span> · ' + fmtDur(r.movingMs) + ' · avg ' + avgOf(r).toFixed(1) + ' · top ' + speedOut(r.max).toFixed(1) + ' ' + uSpeed();
+      b.appendChild(m);
+      box.appendChild(b);
+    });
+  }
+  $('to-history').addEventListener('click', () => { renderHistory(); go('history'); });
+  $('history-back').addEventListener('click', () => history.back());
+
+  // ---------- settings
+  function renderSettings() {
+    const box = $('settings-feed'); box.textContent = '';
+    const opt = (label, value, fn) => { const b = el('button', 'opt'); b.type = 'button'; b.appendChild(el('span', null, label)); const v = el('b', null, value); b.appendChild(v); b.addEventListener('click', () => { fn(); saveSet(); renderSettings(); render(); focusEl(Array.from($('settings-feed').querySelectorAll('.opt')).find((x) => x.firstChild.textContent === label)); }); box.appendChild(b); };
+    opt('Units', KMH() ? 'km/h · km' : 'mph · miles', () => { SET.units = KMH() ? 'mph' : 'kmh'; });
+    const steps = [0, 20, 25, 30, 35, 40, 45];
+    opt('Speed alert', SET.alert ? SET.alert + ' ' + uSpeed() : 'Off', () => { SET.alert = steps[(steps.indexOf(SET.alert) + 1) % steps.length]; });
+    opt('Hide buttons while riding', SET.minimal ? 'On' : 'Off', () => { SET.minimal = !SET.minimal; });
+    box.appendChild(el('div', 'note', 'Speed alert: the number turns red and beeps when you go faster. Hide buttons: after 6 seconds only the speed and stats stay; swipe or pinch to bring the buttons back.'));
+    box.appendChild(el('div', 'note', 'Speed comes from your phone’s GPS. It reacts in 2–3 seconds and is less accurate in tunnels or between tall buildings. Keep your eyes on the road.'));
+    box.appendChild(el('div', 'note', 'App version: ' + APP_VERSION));
+  }
+  $('to-settings').addEventListener('click', () => { renderSettings(); go('settings'); });
+  $('settings-back').addEventListener('click', () => history.back());
+
+  // ---------- display off / app hidden: stop the GPS (Meta's guidance), keep the ride; resume on return
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { tick(); saveRide(); if (watchId !== null) { stopGps(); hiddenWhileRiding = true; } }
+    else if (hiddenWhileRiding && R.state === 'riding') { hiddenWhileRiding = false; R.lastTick = Date.now(); R.last = null; startGps(); keepAwake(true); render(); }
+  });
+  let hiddenWhileRiding = false;
+
+  // ---------- self-update
+  (async () => {
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const live = (await r.json()).version;
+      if (live && live !== APP_VERSION && sessionStorage.getItem('rl-upd') !== live) {
+        sessionStorage.setItem('rl-upd', live); saveRide();
+        const u = new URL(location.href); u.searchParams.set('v', live.replace(/\W+/g, '-')); location.replace(u.toString());
+      }
+    } catch (e) { /* offline */ }
+  })();
+
+  // ---------- start
+  if (R.state === 'riding') { R.lastTick = Date.now(); R.last = null; startGps(); keepAwake(true); setHint('Ride resumed'); armMinimal(); }
+  buildControls();
+  render();
+  defaultFocus();
+})();
+</script>
+</body>
+</html>
