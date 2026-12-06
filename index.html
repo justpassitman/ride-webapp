@@ -95,7 +95,7 @@
     <div class="stats">
       <div class="stat"><div class="v" id="s-dist">0.00<small>km</small></div><div class="k">Distance</div></div>
       <div class="stat"><div class="v" id="s-time">0:00</div><div class="k">Ride time</div></div>
-      <div class="stat"><div class="v" id="s-avg">0.0<small>km/h</small></div><div class="k">Average</div></div>
+      <div class="stat"><div class="v" id="s-clock">--:--</div><div class="k">Time now</div></div>
       <div class="stat"><div class="v" id="s-max">0.0<small>km/h</small></div><div class="k">Top speed</div></div>
     </div>
     <div class="summary" id="summary" hidden></div>
@@ -127,7 +127,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-06 gps fix';
+  const APP_VERSION = '2026-12-06 ride time';
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const store = {
@@ -318,18 +318,18 @@
     stopArmed = 0;
     tick(); stopGps(); keepAwake(false);
     const ride = { start: R.start, end: Date.now(), dist: R.dist, movingMs: R.movingMs, elapsedMs: R.elapsedMs, max: R.max };
-    if (ride.dist > 30 || ride.movingMs > 30000) { const h = store.get('history', []); h.unshift(ride); store.set('history', h.slice(0, 100)); }
+    if (ride.dist > 30 || ride.elapsedMs > 30000) { const h = store.get('history', []); h.unshift(ride); store.set('history', h.slice(0, 100)); }
     const sum = $('summary');
     sum.hidden = false;
-    sum.textContent = 'Ride saved: ' + distOut(ride.dist).toFixed(2) + ' ' + uDist() + ' in ' + fmtDur(ride.movingMs) + ' · avg ' + avgOf(ride).toFixed(1) + ' · top ' + speedOut(ride.max).toFixed(1) + ' ' + uSpeed();
+    sum.textContent = 'Ride saved: ' + distOut(ride.dist).toFixed(2) + ' ' + uDist() + ' in ' + fmtDur(ride.elapsedMs) + ' · top ' + speedOut(ride.max).toFixed(1) + ' ' + uSpeed();
     R = freshRide(); store.del('ride');
     buildControls(); render(); wake();
   }
   function tick() {
     if (R.state !== 'riding') return;
     const now = Date.now(), dt = Math.min(now - (R.lastTick || now), 5000); // a long gap (frozen display) doesn't count as riding
-    R.elapsedMs += dt;
-    if (smooth >= 2 && Date.now() - lastFixAt < 6000) R.movingMs += dt;
+    R.elapsedMs += dt;                       // ride time: runs from Start, keeps going at red lights
+    if (smooth >= 2 && Date.now() - lastFixAt < 6000) R.movingMs += dt; // kept for the average in history
     R.lastTick = now;
   }
   // average over moving time; never shown above the top speed (the first seconds of a ride can skew it)
@@ -358,8 +358,8 @@
     sEl.classList.toggle('alert', over);
     $('unit').textContent = uSpeed().toUpperCase();
     $('s-dist').innerHTML = distOut(R.dist).toFixed(2) + '<small>' + uDist() + '</small>';
-    $('s-time').textContent = fmtDur(R.movingMs);
-    $('s-avg').innerHTML = avgOf(R).toFixed(1) + '<small>' + uSpeed() + '</small>';
+    $('s-time').textContent = fmtDur(R.elapsedMs + (R.state === 'riding' && R.lastTick ? Math.min(Date.now() - R.lastTick, 5000) : 0));
+    $('s-clock').textContent = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     $('s-max').innerHTML = speedOut(R.max).toFixed(1) + '<small>' + uSpeed() + '</small>';
     // GPS status
     const bars = $('bars'); bars.className = 'bars';
@@ -431,7 +431,7 @@
       const d = new Date(r.start);
       b.appendChild(el('div', 'd', d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })));
       const m = el('div', 'm');
-      m.innerHTML = '<span>' + distOut(r.dist).toFixed(2) + ' ' + uDist() + '</span> · ' + fmtDur(r.movingMs) + ' · avg ' + avgOf(r).toFixed(1) + ' · top ' + speedOut(r.max).toFixed(1) + ' ' + uSpeed();
+      m.innerHTML = '<span>' + distOut(r.dist).toFixed(2) + ' ' + uDist() + '</span> · ' + fmtDur(r.elapsedMs || r.movingMs) + ' · top ' + speedOut(r.max).toFixed(1) + ' ' + uSpeed();
       b.appendChild(m);
       box.appendChild(b);
     });
