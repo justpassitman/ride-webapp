@@ -332,7 +332,8 @@
     if (smooth >= 2 && Date.now() - lastFixAt < 6000) R.movingMs += dt;
     R.lastTick = now;
   }
-  const avgOf = (r) => (r.movingMs > 5000 ? speedOut((r.dist / 1000) / (r.movingMs / 3600000)) : 0);
+  // average over moving time; never shown above the top speed (the first seconds of a ride can skew it)
+  const avgOf = (r) => (r.movingMs > 5000 ? speedOut(Math.min((r.dist / 1000) / (r.movingMs / 3600000), r.max || Infinity)) : 0);
 
   function buildControls() {
     const box = $('controls'); box.textContent = '';
