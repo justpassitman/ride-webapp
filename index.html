@@ -127,7 +127,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-06 keeps counting';
+  const APP_VERSION = '2026-12-06 clean hud';
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const store = {
@@ -283,7 +283,6 @@
   }
   function setPlace(t) {
     const p = $('place'); p.textContent = t || '';
-    if (t) { const s = el('small', null, '© OpenStreetMap'); p.appendChild(s); }
   }
 
   // ---------- keep the display awake while riding (if the glasses allow it)
@@ -455,6 +454,7 @@
     box.appendChild(el('div', 'note', 'Speed alert: the number turns red and beeps when you go faster. Hide buttons: after 6 seconds only the speed and stats stay; swipe or pinch to bring the buttons back.'));
     box.appendChild(el('div', 'note', 'Speed comes from your phone’s GPS. It reacts in 2–3 seconds and is less accurate in tunnels or between tall buildings. Keep your eyes on the road.'));
     box.appendChild(el('div', 'note', 'App version: ' + APP_VERSION));
+    box.appendChild(el('div', 'note', 'Street names © OpenStreetMap'));
   }
   $('to-settings').addEventListener('click', () => { renderSettings(); go('settings'); });
   $('settings-back').addEventListener('click', () => history.back());
