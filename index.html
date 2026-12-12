@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>RideLens</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="logo.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@500;700&display=swap">
 <style>
@@ -293,6 +293,14 @@
   .ride .d{color:var(--bl)}.ride .m span,.opt b{color:var(--y)}
   .summary{--edge:var(--b)}
   #app.minimal .stat{background:transparent}#app.minimal .stat::before{background:transparent}
+  /* the logo: a light runs over it now and then, and it tilts a little in 3D */
+  .logo{position:relative}
+  .logo img{animation:logotilt 7s ease-in-out infinite;transform-origin:50% 50%}
+  .logo::after{content:'';position:absolute;left:0;top:50%;width:34px;height:34px;margin-top:-17px;pointer-events:none;mix-blend-mode:screen;
+    background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) 0 0/300% 100% no-repeat;animation:shinerun 4.5s linear infinite;
+    -webkit-mask:url(logo.webp) center/contain no-repeat;mask:url(logo.webp) center/contain no-repeat}
+  @keyframes logotilt{0%,100%{transform:perspective(200px) rotateY(0)}20%{transform:perspective(200px) rotateY(14deg)}40%{transform:perspective(200px) rotateY(0)}}
+  @keyframes shinerun{0%{background-position:110% 0}55%,100%{background-position:-10% 0}}
   /* ===== season: xmas (from the owner's Gemini mockup) ===== */
   :root[data-season=xmas]{--y:#ff4458;--b:#bfe6ff;--bl:#e8f6ff;--bd:#38607e;--s:#ff4458;--fy:linear-gradient(100deg,#ffffff,#d6efff);--seg:#ff4458}
   :root[data-season=xmas] .sbg{background:radial-gradient(120% 80% at 50% 55%,rgba(40,110,150,.28),transparent 70%)}
@@ -436,7 +444,7 @@
   <!-- RIDE -->
   <section id="screen-ride" class="screen" aria-label="Ride">
     <div class="header">
-      <div class="logo" id="logo"><img src="logo.svg" alt="" width="34" height="34"><span class="nm">RideLens</span><span class="ver"><b></b><i></i></span></div>
+      <div class="logo" id="logo"><img src="logo.webp" alt="" width="34" height="34"><span class="nm">RideLens</span><span class="ver"><b></b><i></i></span></div>
       <button class="icon-btn" id="to-history" type="button" aria-label="Ride history"></button>
       <button class="icon-btn" id="to-settings" type="button" aria-label="Settings"></button>
     </div>
@@ -481,7 +489,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-12 gemini seasons';
+  const APP_VERSION = '2026-12-12 gemini logos';
   // version and its update date next to the logo (2 small lines): APP_VERSION is 'YYYY-MM-DD name'
   (() => {
     const m = APP_VERSION.match(/^(\d{4})-(\d{2})-(\d{2})\s*(.*)$/), L = document.getElementById('logo');
