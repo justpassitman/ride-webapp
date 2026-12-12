@@ -74,6 +74,53 @@
   .summary{flex:none;margin:6px 22px 0;padding:12px 16px;border-radius:14px;background:#0d221a;font-size:16px;line-height:1.4;text-align:center}
   #toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);max-width:90%;padding:11px 18px;font-size:16px;color:#000;
     background:#f2f2f2;border-radius:10px;pointer-events:none;z-index:9;text-align:center}
+
+  /* ================= Theme "Cyber" (12-12): neon cyberpunk HUD, readable at a glance while riding =================
+     Black stays black (transparent on the lens). The speed stays big and calm; neon only frames things.
+     The focused button is yellow with a soft breathing glow (only it animates). */
+  :root{--cy:#00f0ff;--mg:#ff2a6d;--yl:#fcee0a;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+    --panel:linear-gradient(135deg,transparent 10px,rgba(0,240,255,.08) 10px)}
+  #app{background:radial-gradient(110% 60% at 0% 0%,rgba(0,240,255,.10),transparent 55%),radial-gradient(90% 60% at 100% 100%,rgba(255,42,109,.09),transparent 60%),#000}
+  @keyframes nhalo{0%,100%{box-shadow:0 0 0 2px var(--yl),0 0 12px 2px rgba(252,238,10,.55)}50%{box-shadow:0 0 0 2px var(--yl),0 0 22px 6px rgba(252,238,10,.75)}}
+  button:focus{outline:none}
+  .header{box-shadow:inset 0 -1px 0 rgba(0,240,255,.2)}
+  .logo{font-size:19px;letter-spacing:.5px;text-transform:uppercase;gap:9px}
+  .logo img{filter:drop-shadow(0 0 7px rgba(0,240,255,.6))}
+  .logo .nm{color:#fff;text-shadow:0 0 8px rgba(0,240,255,.8),2px 0 0 rgba(255,42,109,.55)}
+  .logo .ver{display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding-left:9px;border-left:2px solid var(--mg);font-family:var(--mono);text-transform:none;letter-spacing:0}
+  .logo .ver b{font-size:12px;font-weight:700;color:var(--yl);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+  .logo .ver i{font-style:normal;font-size:11.5px;color:#7fe9f2;white-space:nowrap}
+  .icon-btn{border-radius:10px;background:rgba(0,240,255,.07);box-shadow:inset 0 0 0 1px rgba(0,240,255,.45);color:#bff9ff}
+  .icon-btn:focus{background:var(--yl);color:#000;animation:nhalo 1.5s ease-in-out infinite}
+  .h-title{font-family:var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--cy);text-shadow:0 0 6px rgba(0,240,255,.6)}
+  .speed{color:#eaffff;text-shadow:0 0 18px rgba(0,240,255,.55),3px 0 0 rgba(255,42,109,.35)}
+  .speed.dim{color:#3e4a55;text-shadow:none}
+  .speed.alert{color:var(--mg);text-shadow:0 0 18px rgba(255,42,109,.8)}
+  .unit{color:var(--cy);font-family:var(--mono);letter-spacing:3px;text-shadow:0 0 8px rgba(0,240,255,.7)}
+  .gps{font-family:var(--mono);color:#8fb1c4}
+  .bars i{background:#1c2733}
+  .bars.q2 i:nth-child(-n+2),.bars.q3 i{background:var(--cy);box-shadow:0 0 5px rgba(0,240,255,.8)}
+  .bars.q1 i:nth-child(-n+1){background:var(--yl)}
+  .place{font-family:var(--mono);color:#cde9f2}
+  .stat{border-radius:3px;background:var(--panel);box-shadow:inset 3px 0 0 var(--cy)}
+  .stat .v{color:#fff;font-family:var(--mono);letter-spacing:-.5px}
+  .stat .v small{color:var(--mg)}
+  .stat .k{font-family:var(--mono);color:#7fe9f2;letter-spacing:2px}
+  .btn{border-radius:3px;font-family:var(--mono);letter-spacing:1.5px;text-transform:uppercase;font-size:18px}
+  .btn.go{background:linear-gradient(135deg,transparent 12px,var(--cy) 12px);color:#00141a;box-shadow:0 0 16px rgba(0,240,255,.5)}
+  .btn.grey{background:linear-gradient(135deg,transparent 12px,rgba(0,240,255,.12) 12px);box-shadow:inset 0 -2px 0 rgba(0,240,255,.55);color:#cffcff}
+  .btn.stop{background:linear-gradient(135deg,transparent 12px,rgba(255,42,109,.18) 12px);color:var(--mg);box-shadow:inset 0 -2px 0 var(--mg)}
+  .btn.stop.armed{background:linear-gradient(135deg,transparent 12px,var(--mg) 12px);color:#fff;box-shadow:0 0 16px rgba(255,42,109,.7)}
+  .btn:focus{background:linear-gradient(135deg,transparent 12px,var(--yl) 12px);color:#000;animation:nhalo 1.5s ease-in-out infinite}
+  .hint{font-family:var(--mono);color:#5f7485}
+  .ride,.opt,.notice{border-radius:3px;background:var(--panel);box-shadow:inset 3px 0 0 var(--cy)}
+  .ride:focus,.opt:focus{background:linear-gradient(135deg,transparent 10px,rgba(252,238,10,.12) 10px);animation:nhalo 1.5s ease-in-out infinite}
+  .ride .d{font-family:var(--mono);color:#7fe9f2}
+  .ride .m span,.opt b{color:var(--cy)}
+  .notice b{font-family:var(--mono);color:var(--cy);letter-spacing:1px;text-transform:uppercase;font-size:17px}
+  .summary{border-radius:3px;background:linear-gradient(135deg,transparent 10px,rgba(255,42,109,.14) 10px);box-shadow:inset 3px 0 0 var(--mg);font-family:var(--mono)}
+  #app.minimal .stat{background:transparent;box-shadow:none}
+  #toast{border-radius:3px;background:var(--yl);color:#000;font-family:var(--mono);font-weight:700;box-shadow:0 0 18px rgba(252,238,10,.55)}
 </style>
 </head>
 <body>
@@ -82,7 +129,7 @@
   <!-- RIDE -->
   <section id="screen-ride" class="screen" aria-label="Ride">
     <div class="header">
-      <div class="logo"><img src="logo.svg" alt="" width="34" height="34"><span>RideLens</span></div>
+      <div class="logo" id="logo"><img src="logo.svg" alt="" width="34" height="34"><span class="nm">RideLens</span><span class="ver"><b></b><i></i></span></div>
       <button class="icon-btn" id="to-history" type="button" aria-label="Ride history"></button>
       <button class="icon-btn" id="to-settings" type="button" aria-label="Settings"></button>
     </div>
@@ -127,7 +174,15 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = '2026-12-06 clean hud';
+  const APP_VERSION = '2026-12-12 cyber';
+  // version and its update date next to the logo (2 small lines): APP_VERSION is 'YYYY-MM-DD name'
+  (() => {
+    const m = APP_VERSION.match(/^(\d{4})-(\d{2})-(\d{2})\s*(.*)$/), L = document.getElementById('logo');
+    const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    if (!L) return;
+    L.querySelector('.ver b').textContent = 'v ' + (m ? (m[4] || 'update') : APP_VERSION);
+    L.querySelector('.ver i').textContent = m ? 'Updated ' + (+m[3]) + ' ' + MO[+m[2] - 1] : '';
+  })();
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const store = {
