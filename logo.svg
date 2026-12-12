@@ -1,40 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="fireA" x1="1" y1="0.5" x2="0" y2="0.5"><stop offset="0" stop-color="#fff3a0"/><stop offset=".35" stop-color="#ffb21a"/><stop offset=".75" stop-color="#ff4a1c"/><stop offset="1" stop-color="#c4102a" stop-opacity="0"/></linearGradient>
-    <linearGradient id="fireB" x1="1" y1="0.5" x2="0" y2="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#ffe066"/><stop offset="1" stop-color="#ff8a1c" stop-opacity="0"/></linearGradient>
-    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#ff7a1a" stop-opacity=".55"/><stop offset="1" stop-color="#ff3b1a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16161d"/><stop offset="1" stop-color="#050507"/></linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#ffffff" opacity=".05"/></pattern>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <!-- heat glow -->
-  <circle cx="82" cy="66" r="50" fill="url(#glow)"/>
-  <!-- flame trail (behind the wheel, streaming left) -->
-  <g stroke="#2a0a06" stroke-width="3" stroke-linejoin="round">
-    <path d="M80 30 C62 22 46 30 30 20 C18 14 10 20 2 12 C12 26 8 34 2 42 C14 44 12 52 3 62 C16 64 14 72 2 84 C16 86 18 96 8 108 C30 102 52 106 80 102 Z" fill="url(#fireA)">
-      <animate attributeName="d" dur="0.5s" repeatCount="indefinite"
-        values="M80 30 C62 22 46 30 30 20 C18 14 10 20 2 12 C12 26 8 34 2 42 C14 44 12 52 3 62 C16 64 14 72 2 84 C16 86 18 96 8 108 C30 102 52 106 80 102 Z;
-                M80 30 C60 24 48 26 32 16 C20 12 12 16 6 8 C14 24 6 36 4 46 C16 48 10 56 6 66 C18 68 10 78 6 88 C18 90 22 98 12 112 C32 104 54 104 80 102 Z;
-                M80 30 C62 22 46 30 30 20 C18 14 10 20 2 12 C12 26 8 34 2 42 C14 44 12 52 3 62 C16 64 14 72 2 84 C16 86 18 96 8 108 C30 102 52 106 80 102 Z"/>
-    </path>
-    <path d="M80 42 C64 38 52 42 36 34 C42 46 34 52 26 58 C38 62 34 70 26 80 C42 80 52 90 80 92 Z" fill="url(#fireB)" stroke-width="2">
-      <animate attributeName="d" dur="0.4s" repeatCount="indefinite"
-        values="M80 42 C64 38 52 42 36 34 C42 46 34 52 26 58 C38 62 34 70 26 80 C42 80 52 90 80 92 Z;
-                M80 42 C62 40 54 38 40 30 C44 44 32 54 28 62 C40 64 32 74 30 84 C44 82 54 88 80 92 Z;
-                M80 42 C64 38 52 42 36 34 C42 46 34 52 26 58 C38 62 34 70 26 80 C42 80 52 90 80 92 Z"/>
-    </path>
-  </g>
-  <!-- the wheel, spinning -->
-  <g>
-    <animateTransform attributeName="transform" type="rotate" from="0 82 66" to="360 82 66" dur="0.9s" repeatCount="indefinite"/>
-    <circle cx="82" cy="66" r="36" fill="#140c0d" stroke="#1a1214" stroke-width="12"/>
-    <circle cx="82" cy="66" r="36" fill="none" stroke="#3a2c2f" stroke-width="7"/>
-    <circle cx="82" cy="66" r="36" fill="none" stroke="#1a1214" stroke-width="13" stroke-dasharray="3 9" opacity=".9"/>
-    <circle cx="82" cy="66" r="28.5" fill="none" stroke="#d9dde3" stroke-width="3.5"/>
-    <g stroke="#c9ced6" stroke-width="2" stroke-linecap="round">
-      <path d="M82 38 V94 M54 66 H110 M62.2 46.2 L101.8 85.8 M101.8 46.2 L62.2 85.8 M71.3 40.1 L92.7 91.9 M92.7 40.1 L71.3 91.9 M56.1 55.3 L107.9 76.7 M56.1 76.7 L107.9 55.3"/>
-    </g>
-    <circle cx="82" cy="66" r="7" fill="#ffd23f" stroke="#1a1214" stroke-width="3"/>
-    <path d="M66 34 A34 34 0 0 1 98 37" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
-  </g>
-  <!-- outline + speed lines -->
-  <circle cx="82" cy="66" r="42.5" fill="none" stroke="#1a1214" stroke-width="2.5"/>
-  <g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M120 36 L127 33"/><path d="M122 66 L128 66"/><path d="M120 96 L127 99"/></g>
+  <!-- plate with cut corners -->
+  <path d="M6 6 H100 L122 28 V122 H28 L6 100 Z" fill="url(#plate)"/>
+  <path d="M6 6 H100 L122 28 V122 H28 L6 100 Z" fill="url(#scan)"/>
+  <path d="M6 6 H100 L122 28 V122 H28 L6 100 Z" fill="none" stroke="#fcee0a" stroke-width="4" stroke-linejoin="miter"/>
+  <!-- accents -->
+  <path d="M104 6 H122 V24 Z" fill="#ff003c"/>
+  <rect x="14" y="110" width="22" height="4" fill="#00f0ff"/><rect x="40" y="110" width="8" height="4" fill="#00f0ff" opacity=".6"/>
+  <rect x="14" y="14" width="4" height="16" fill="#fcee0a"/>
+  <!-- glyph: red and cyan ghosts, then yellow -->
+  <g transform="translate(-3 0)" opacity=".85"><circle cx="76" cy="66" r="28" fill="none" stroke="#ff003c" stroke-width="7"/><circle cx="76" cy="66" r="7" fill="#ff003c"/><path d="M76 42 V90 M52 66 H100 M59 49 L93 83 M93 49 L59 83" stroke="#ff003c" stroke-width="3"/><path d="M18 50 H40 M12 64 H38 M20 78 H40" stroke="#ff003c" stroke-width="6" stroke-linecap="square"/></g>
+  <g transform="translate(3 0)" opacity=".75"><circle cx="76" cy="66" r="28" fill="none" stroke="#00f0ff" stroke-width="7"/><circle cx="76" cy="66" r="7" fill="#00f0ff"/><path d="M76 42 V90 M52 66 H100 M59 49 L93 83 M93 49 L59 83" stroke="#00f0ff" stroke-width="3"/><path d="M18 50 H40 M12 64 H38 M20 78 H40" stroke="#00f0ff" stroke-width="6" stroke-linecap="square"/></g>
+  <g filter="url(#glow)"><circle cx="76" cy="66" r="28" fill="none" stroke="#fcee0a" stroke-width="7"/><circle cx="76" cy="66" r="7" fill="#fcee0a"/><path d="M76 42 V90 M52 66 H100 M59 49 L93 83 M93 49 L59 83" stroke="#fcee0a" stroke-width="3"/><path d="M18 50 H40 M12 64 H38 M20 78 H40" stroke="#fcee0a" stroke-width="6" stroke-linecap="square"/></g>
 </svg>
